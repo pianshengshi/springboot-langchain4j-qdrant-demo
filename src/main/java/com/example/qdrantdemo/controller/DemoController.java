@@ -163,12 +163,13 @@ public class DemoController {
      * 为 payload 字段创建索引，提升过滤查询性能。
      */
     @PostMapping("/collections/payload-index")
-    @Operation(summary = "创建 payload 索引", description = "为 category、tags、createdAt 等常用过滤字段创建索引。")
+    @Operation(summary = "创建 payload 索引", description = "为指定 collection 的 category、tags、createdAt 等常用过滤字段创建索引。")
     public ApiResult<Map<String, Object>> createPayloadIndex(
             @Valid @RequestBody DemoDtos.CreatePayloadIndexRequest request
     ) {
+        String collection = resolveCollection(request.collectionName());
         return ApiResult.ok(qdrantService.createPayloadIndex(
-                qdrantService.defaultCollectionName(),
+                collection,
                 request.fieldName(),
                 request.fieldSchema()
         ));
@@ -197,7 +198,8 @@ public class DemoController {
             @RequestParam @Parameter(description = "文档标题") String title,
             @RequestParam(required = false) @Parameter(description = "文档来源") String source,
             @RequestParam(required = false) @Parameter(description = "业务分类") String category,
-            @RequestParam(required = false) @Parameter(description = "英文逗号分隔标签") String tags
+            @RequestParam(required = false) @Parameter(description = "英文逗号分隔标签") String tags,
+            @RequestParam(required = false) @Parameter(description = "目标集合名称；为空时使用默认集合") String collectionName
     ) {
         if (file.isEmpty()) {
             throw new DemoException("上传文件为空");
@@ -205,6 +207,7 @@ public class DemoController {
         try {
             String text = new String(file.getBytes(), StandardCharsets.UTF_8);
             DemoDtos.IngestTextRequest request = new DemoDtos.IngestTextRequest(
+                    collectionName,
                     title,
                     text,
                     StringUtils.hasText(source) ? source : file.getOriginalFilename(),
@@ -227,7 +230,8 @@ public class DemoController {
             @Valid @RequestBody(required = false) DemoDtos.SampleDataRequest request
     ) {
         int count = request == null || request.count() == null ? 6 : request.count();
-        return ApiResult.ok("示例数据已写入", documentDemoService.ingestSampleData(count));
+        String collectionName = request == null ? null : request.collectionName();
+        return ApiResult.ok("示例数据已写入", documentDemoService.ingestSampleData(count, collectionName));
     }
 
     /**

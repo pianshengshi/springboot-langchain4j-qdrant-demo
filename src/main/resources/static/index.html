@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Qdrant 向量数据库演示台</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -69,6 +70,12 @@
         <p class="hint">常用过滤字段建议创建索引，例如 category、tags、createdAt。</p>
         <form id="indexForm" class="form-grid">
             <label>
+                目标集合
+                <select name="collectionName" id="indexCollectionSelect">
+                    <option value="">加载中...</option>
+                </select>
+            </label>
+            <label>
                 字段名
                 <input name="fieldName" value="category">
             </label>
@@ -91,6 +98,12 @@
     <section class="card span-2">
         <h2>文档入库</h2>
         <form id="ingestForm" class="form-grid two-cols">
+            <label class="full">
+                目标集合
+                <select name="collectionName" id="ingestCollectionSelect">
+                    <option value="">加载中...</option>
+                </select>
+            </label>
             <label>
                 标题
                 <input name="title" required value="Qdrant 演示文档">
@@ -125,6 +138,12 @@
         <h2>文件入库</h2>
         <form id="fileForm" class="form-grid">
             <label>
+                目标集合
+                <select name="collectionName" id="fileCollectionSelect">
+                    <option value="">加载中...</option>
+                </select>
+            </label>
+            <label>
                 标题
                 <input name="title" required value="上传文件示例">
             </label>
@@ -148,6 +167,12 @@
     <section class="card span-2">
         <h2>语义检索</h2>
         <form id="searchForm" class="form-grid two-cols">
+            <label class="full">
+                目标集合
+                <select name="collectionName" id="searchCollectionSelect">
+                    <option value="">加载中...</option>
+                </select>
+            </label>
             <label class="full">
                 查询
                 <input name="query" required value="Qdrant 的 payload filter 有什么作用？">

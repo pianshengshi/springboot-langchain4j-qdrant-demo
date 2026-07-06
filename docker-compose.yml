@@ -1,6 +1,7 @@
 services:
   qdrant:
-    image: qdrant/qdrant:latest
+    # v1.18.2 的 Dashboard JS 存在 auto?? 正则错误导致白屏，暂固定到 v1.18.0
+    image: qdrant/qdrant:v1.18.0
     container_name: qdrant-demo
     restart: unless-stopped
     ports:

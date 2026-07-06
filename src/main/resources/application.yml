@@ -1,3 +1,10 @@
+logging:
+  level:
+    # 项目业务日志输出到控制台，便于本地调试
+    com.example.qdrantdemo: INFO
+    # 全局异常处理器始终打印 WARN/ERROR 级别日志
+    com.example.qdrantdemo.common.RestExceptionHandler: WARN
+
 # Spring Boot 服务端口，可通过环境变量 SERVER_PORT 覆盖
 server:
   port: ${SERVER_PORT:8080}
@@ -34,9 +41,9 @@ demo:
     timeout-seconds: ${QDRANT_TIMEOUT_SECONDS:30}
   ai:
     # DashScope API Key，建议通过环境变量 DASHSCOPE_API_KEY 注入
-    dashscope-api-key: ${DASHSCOPE_API_KEY:}
+    dashscope-api-key: ${DASHSCOPE_API_KEY:sk-48a26e74db414e59864152ee24285d3d}
     # DashScope embedding 模型名称
-    embedding-model: ${DASHSCOPE_EMBEDDING_MODEL:text-embedding-v3}
+    embedding-model: ${DASHSCOPE_EMBEDDING_MODEL:text-embedding-v4}
     # embedding 输出维度，需与 Qdrant collection 向量维度一致
     embedding-dimension: ${DASHSCOPE_EMBEDDING_DIMENSION:1024}
     # DashScope 聊天模型名称

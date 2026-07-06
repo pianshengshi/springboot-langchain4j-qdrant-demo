@@ -102,7 +102,7 @@ public class DocumentDemoService {
             points.add(point);
         }
 
-        qdrantService.upsertPoints(qdrantService.defaultCollectionName(), points);
+        qdrantService.upsertPoints(resolveCollection(request.collectionName()), points);
         return new DemoDtos.IngestResponse(documentId, request.title(), chunks.size(), pointIds, createdAt);
     }
 
@@ -123,7 +123,7 @@ public class DocumentDemoService {
                 request.metadataFilters()
         );
         Map<String, Object> raw = qdrantService.search(
-                qdrantService.defaultCollectionName(),
+                resolveCollection(request.collectionName()),
                 queryVector,
                 topK,
                 request.minScore(),
@@ -143,6 +143,7 @@ public class DocumentDemoService {
      */
     public DemoDtos.RagAskResponse ask(DemoDtos.RagAskRequest request) {
         DemoDtos.SearchRequest searchRequest = new DemoDtos.SearchRequest(
+                null,
                 request.question(),
                 request.topK() == null ? 5 : request.topK(),
                 null,
@@ -160,17 +161,35 @@ public class DocumentDemoService {
     /**
      * 批量写入内置示例文档，便于首次体验检索和 RAG。
      *
-     * @param count 需要写入的示例文档份数
+     * @param count          需要写入的示例文档份数
+     * @param collectionName 目标集合名称；为空时使用默认集合
      * @return 每份示例文档的入库结果
      */
-    public List<DemoDtos.IngestResponse> ingestSampleData(int count) {
+    public List<DemoDtos.IngestResponse> ingestSampleData(int count, String collectionName) {
         List<DemoDtos.IngestTextRequest> samples = sampleDocuments();
         int size = Math.min(count, samples.size());
         List<DemoDtos.IngestResponse> responses = new ArrayList<>();
         for (int i = 0; i < size; i++) {
-            responses.add(ingestText(samples.get(i)));
+            DemoDtos.IngestTextRequest sample = samples.get(i);
+            DemoDtos.IngestTextRequest request = new DemoDtos.IngestTextRequest(
+                    collectionName,
+                    sample.title(),
+                    sample.text(),
+                    sample.source(),
+                    sample.category(),
+                    sample.tags(),
+                    sample.metadata()
+            );
+            responses.add(ingestText(request));
         }
         return responses;
+    }
+
+    /**
+     * 解析目标 collection 名称。
+     */
+    private String resolveCollection(String collectionName) {
+        return StringUtils.hasText(collectionName) ? collectionName : qdrantService.defaultCollectionName();
     }
 
     /**
@@ -322,6 +341,7 @@ public class DocumentDemoService {
     private List<DemoDtos.IngestTextRequest> sampleDocuments() {
         return List.of(
                 new DemoDtos.IngestTextRequest(
+                        null,
                         "Qdrant 集合与向量维度",
                         "Qdrant 的 Collection 类似关系型数据库中的表，用于保存同一种向量维度和距离函数的数据。创建集合时需要声明向量 size 和 distance，例如 text-embedding-v3 常见演示维度为 1024，距离函数可以选择 Cosine。",
                         "sample",
@@ -330,6 +350,7 @@ public class DocumentDemoService {
                         Map.of("level", "basic")
                 ),
                 new DemoDtos.IngestTextRequest(
+                        null,
                         "Point 与 Payload",
                         "Qdrant 中的 Point 包含 id、vector 和 payload。vector 用于相似度检索，payload 用于保存标题、分类、标签、来源等业务字段，并可以参与过滤查询。",
                         "sample",
@@ -338,6 +359,7 @@ public class DocumentDemoService {
                         Map.of("level", "basic")
                 ),
                 new DemoDtos.IngestTextRequest(
+                        null,
                         "语义检索流程",
                         "语义检索通常先把用户查询转换为 embedding，然后在 Qdrant 中按向量相似度搜索 TopK 结果。结合 score_threshold 可以过滤相关性较低的结果。",
                         "sample",
@@ -346,6 +368,7 @@ public class DocumentDemoService {
                         Map.of("level", "intermediate")
                 ),
                 new DemoDtos.IngestTextRequest(
+                        null,
                         "Payload 过滤",
                         "Qdrant 支持通过 payload filter 限定检索范围，例如按 category 精确匹配、按 tags 匹配数组字段、按 metadata 中的自定义字段过滤。",
                         "sample",
@@ -354,6 +377,7 @@ public class DocumentDemoService {
                         Map.of("level", "intermediate")
                 ),
                 new DemoDtos.IngestTextRequest(
+                        null,
                         "RAG 问答",
                         "RAG 会先从向量数据库召回相关文本片段，再把这些片段作为上下文交给大语言模型生成答案。这样可以把私有知识库内容注入模型回答过程。",
                         "sample",
@@ -362,6 +386,7 @@ public class DocumentDemoService {
                         Map.of("level", "advanced")
                 ),
                 new DemoDtos.IngestTextRequest(
+                        null,
                         "Payload 索引",
                         "当某些 payload 字段经常用于过滤时，可以为这些字段创建索引，例如 category keyword 索引或 createdAt datetime 索引。索引有助于提升过滤查询性能。",
                         "sample",

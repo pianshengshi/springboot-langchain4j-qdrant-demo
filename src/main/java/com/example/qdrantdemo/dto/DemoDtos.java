@@ -83,15 +83,19 @@ public final class DemoDtos {
     /**
      * 文本入库请求。
      *
-     * @param title    文档标题，会写入 payload 并在检索结果中展示
-     * @param text     待切分和向量化的正文内容
-     * @param source   文档来源，例如 manual、sample、upload
-     * @param category 业务分类，可用于 payload 过滤
-     * @param tags     标签列表，可用于 payload 过滤
-     * @param metadata 自定义元数据，会以 {@code metadata.xxx} 形式参与过滤
+     * @param collectionName 目标集合名称；为空时使用配置文件中的默认集合
+     * @param title          文档标题，会写入 payload 并在检索结果中展示
+     * @param text           待切分和向量化的正文内容
+     * @param source         文档来源，例如 manual、sample、upload
+     * @param category       业务分类，可用于 payload 过滤
+     * @param tags           标签列表，可用于 payload 过滤
+     * @param metadata       自定义元数据，会以 {@code metadata.xxx} 形式参与过滤
      */
     @Schema(description = "文档入库请求")
     public record IngestTextRequest(
+            @Schema(description = "目标集合名称；为空时使用配置中的默认集合")
+            String collectionName,
+
             @NotBlank
             @Schema(description = "文档标题", example = "Qdrant 简介")
             String title,
@@ -136,6 +140,7 @@ public final class DemoDtos {
     /**
      * 语义检索请求。
      *
+     * @param collectionName   目标集合名称；为空时使用配置文件中的默认集合
      * @param query            查询文本，会先转为 embedding 再检索
      * @param topK             返回结果数量上限
      * @param minScore         相似度阈值，为空表示不过滤低分结果
@@ -145,6 +150,9 @@ public final class DemoDtos {
      */
     @Schema(description = "语义检索请求")
     public record SearchRequest(
+            @Schema(description = "目标集合名称；为空时使用配置中的默认集合")
+            String collectionName,
+
             @NotBlank
             @Schema(description = "查询文本")
             String query,
@@ -303,11 +311,15 @@ public final class DemoDtos {
     /**
      * 创建 payload 字段索引的请求。
      *
-     * @param fieldName   payload 字段名，例如 category、tags
-     * @param fieldSchema 字段索引类型，例如 keyword、datetime
+     * @param collectionName 目标集合名称；为空时使用配置文件中的默认集合
+     * @param fieldName      payload 字段名，例如 category、tags
+     * @param fieldSchema    字段索引类型，例如 keyword、datetime
      */
     @Schema(description = "创建 payload 索引请求")
     public record CreatePayloadIndexRequest(
+            @Schema(description = "目标集合名称；为空时使用配置中的默认集合")
+            String collectionName,
+
             @NotBlank
             @Schema(description = "payload 字段名", example = "category")
             String fieldName,
@@ -370,14 +382,18 @@ public final class DemoDtos {
     /**
      * 一键写入示例数据的请求。
      *
-     * @param count 需要写入的示例文档份数，最大 20
+     * @param count          需要写入的示例文档份数，最大 20
+     * @param collectionName 目标集合名称；为空时使用配置文件中的默认集合
      */
     @Schema(description = "示例数据请求")
     public record SampleDataRequest(
             @Positive
             @Max(20)
             @Schema(description = "示例文档份数", defaultValue = "6")
-            Integer count
+            Integer count,
+
+            @Schema(description = "目标集合名称；为空时使用配置中的默认集合")
+            String collectionName
     ) {
     }
 }

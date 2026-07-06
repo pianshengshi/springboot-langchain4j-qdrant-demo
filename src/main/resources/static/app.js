@@ -164,6 +164,67 @@ function renderOutput(selector, value) {
 }
 
 /**
+ * 从 Qdrant 加载集合并填充下拉选择框。
+ *
+ * @param {string} selectId 下拉框选择器
+ * @param {string} defaultCollectionName 配置文件中的默认集合名
+ */
+async function populateCollectionSelect(selectId, defaultCollectionName) {
+    const select = $(selectId);
+    if (!select) {
+        return;
+    }
+
+    const previousValue = select.value;
+    try {
+        const raw = await request("/collections");
+        const collections = (raw?.result?.collections || [])
+            .map((item) => item.name)
+            .filter(Boolean);
+
+        select.innerHTML = "";
+
+        const defaultOption = document.createElement("option");
+        defaultOption.value = "";
+        defaultOption.textContent = defaultCollectionName
+            ? `默认集合（${defaultCollectionName}）`
+            : "默认集合";
+        select.appendChild(defaultOption);
+
+        collections.forEach((name) => {
+            const option = document.createElement("option");
+            option.value = name;
+            option.textContent = name;
+            select.appendChild(option);
+        });
+
+        if (previousValue && [...select.options].some((option) => option.value === previousValue)) {
+            select.value = previousValue;
+        }
+    } catch (error) {
+        select.innerHTML = "";
+        const fallback = document.createElement("option");
+        fallback.value = "";
+        fallback.textContent = defaultCollectionName
+            ? `默认集合（${defaultCollectionName}）`
+            : "默认集合";
+        select.appendChild(fallback);
+    }
+}
+
+/**
+ * 刷新页面上所有集合下拉框。
+ *
+ * @param {string} defaultCollectionName 配置文件中的默认集合名
+ */
+async function refreshAllCollectionSelects(defaultCollectionName) {
+    const selectors = ["#indexCollectionSelect", "#ingestCollectionSelect", "#fileCollectionSelect", "#searchCollectionSelect"];
+    for (const selector of selectors) {
+        await populateCollectionSelect(selector, defaultCollectionName);
+    }
+}
+
+/**
  * 刷新页面顶部的健康状态面板。
  */
 async function refreshHealth() {
@@ -181,6 +242,8 @@ async function refreshHealth() {
             ["应用", health.application],
             ["提示", health.dashScopeConfigured ? "可调用 embedding/chat" : "请设置 DASHSCOPE_API_KEY"]
         ].map(([key, value]) => `<div class="kv"><strong>${escapeHtml(key)}</strong><span>${escapeHtml(value)}</span></div>`).join("");
+
+        await refreshAllCollectionSelects(health.collectionName);
     } catch (error) {
         $("#statusBadge").textContent = "检测失败";
         $("#statusBadge").className = "badge warn";
@@ -257,14 +320,19 @@ bindSubmit("#collectionForm", async (form) => {
     });
     renderOutput("#collectionOutput", data);
     showToast("集合创建完成");
+    await refreshAllCollectionSelects(data.collectionName);
 });
 
-/** Payload 索引表单：为常用过滤字段创建索引 */
+/** Payload 索引表单：为指定集合的常用过滤字段创建索引 */
 bindSubmit("#indexForm", async (form) => {
     const values = formDataToObject(form);
     const data = await request("/collections/payload-index", {
         method: "POST",
-        body: JSON.stringify(values)
+        body: JSON.stringify({
+            collectionName: values.collectionName || null,
+            fieldName: values.fieldName,
+            fieldSchema: values.fieldSchema
+        })
     });
     renderOutput("#indexOutput", data);
     showToast("索引创建完成");
@@ -276,6 +344,7 @@ bindSubmit("#ingestForm", async (form) => {
     const data = await request("/documents", {
         method: "POST",
         body: JSON.stringify({
+            collectionName: values.collectionName || null,
             title: values.title,
             text: values.text,
             source: values.source,
@@ -305,6 +374,7 @@ bindSubmit("#searchForm", async (form) => {
     const hits = await request("/search", {
         method: "POST",
         body: JSON.stringify({
+            collectionName: values.collectionName || null,
             query: values.query,
             topK: numberOrNull(values.topK) || 5,
             minScore: numberOrNull(values.minScore),
@@ -417,9 +487,10 @@ $("#currentCollectionBtn").addEventListener("click", async () => {
 /** 一键写入示例文档数据 */
 $("#sampleDataBtn").addEventListener("click", async () => {
     try {
+        const collectionName = $("#ingestCollectionSelect")?.value || null;
         const data = await request("/sample-data", {
             method: "POST",
-            body: JSON.stringify({count: 6})
+            body: JSON.stringify({count: 6, collectionName: collectionName || null})
         });
         renderOutput("#ingestOutput", data);
         showToast("示例数据写入完成");
