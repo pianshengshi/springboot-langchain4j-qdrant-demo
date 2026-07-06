@@ -1,0 +1,51 @@
+# Spring Boot 服务端口，可通过环境变量 SERVER_PORT 覆盖
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    # 应用名称，主要用于日志和监控标识
+    name: springboot-langchain4j-qdrant-demo
+  servlet:
+    multipart:
+      # 单文件上传大小上限，文件入库接口会受此限制
+      max-file-size: 10MB
+      # 单次请求总大小上限
+      max-request-size: 20MB
+
+springdoc:
+  swagger-ui:
+    # Swagger UI 访问路径
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: alpha
+
+demo:
+  qdrant:
+    # Qdrant REST 服务地址
+    base-url: ${QDRANT_BASE_URL:http://localhost:6333}
+    # 默认 collection 名称，演示接口未显式传集合名时使用
+    collection-name: ${QDRANT_COLLECTION:qdrant_demo_documents}
+    # 默认向量维度，需与 embedding 模型输出维度一致
+    vector-size: ${QDRANT_VECTOR_SIZE:1024}
+    # 默认距离函数：Cosine、Dot、Euclid、Manhattan
+    distance: ${QDRANT_DISTANCE:Cosine}
+    # 调用 Qdrant REST API 的超时时间（秒）
+    timeout-seconds: ${QDRANT_TIMEOUT_SECONDS:30}
+  ai:
+    # DashScope API Key，建议通过环境变量 DASHSCOPE_API_KEY 注入
+    dashscope-api-key: ${DASHSCOPE_API_KEY:}
+    # DashScope embedding 模型名称
+    embedding-model: ${DASHSCOPE_EMBEDDING_MODEL:text-embedding-v3}
+    # embedding 输出维度，需与 Qdrant collection 向量维度一致
+    embedding-dimension: ${DASHSCOPE_EMBEDDING_DIMENSION:1024}
+    # DashScope 聊天模型名称
+    chat-model: ${DASHSCOPE_CHAT_MODEL:qwen-plus}
+    # 聊天模型温度，值越高回答越发散
+    temperature: ${DASHSCOPE_TEMPERATURE:0.4}
+    # 聊天模型最大输出 token 数
+    max-tokens: ${DASHSCOPE_MAX_TOKENS:1600}
+    # 文档切分的最大字符数
+    chunk-size: ${DEMO_CHUNK_SIZE:800}
+    # 相邻 chunk 的重叠字符数
+    chunk-overlap: ${DEMO_CHUNK_OVERLAP:120}
